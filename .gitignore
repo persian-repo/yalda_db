@@ -6,6 +6,7 @@ out/
 
 # Visual Studio
 .vs/
+.vscode/
 Debug/
 Release/
 x64/

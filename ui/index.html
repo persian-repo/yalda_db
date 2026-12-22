@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پنل مدیریت Yalda DB</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#070b16;
+    --card:rgba(255,255,255,.045);
+    --border:rgba(255,255,255,.09);
+    --text:#e8eefc;
+    --muted:#8ea0c4;
+    --accent:#5b8cff;
+    --accent2:#22d3ee;
+    --ok:#22c55e;
+    --danger:#ef4444;
+    --radius:18px;
+  }
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif;
+    color:var(--text);
+    background:
+      radial-gradient(1000px 600px at 85% -10%, rgba(91,140,255,.20), transparent 60%),
+      radial-gradient(800px 500px at 5% 10%, rgba(34,211,238,.13), transparent 55%),
+      radial-gradient(900px 700px at 50% 120%, rgba(168,85,247,.14), transparent 60%),
+      var(--bg);
+    min-height:100vh;
+    padding:24px 16px 60px;
+  }
+  .wrap{max-width:1100px;margin:0 auto}
+
+  /* ---------- header ---------- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    gap:16px;flex-wrap:wrap;margin-bottom:22px;
+  }
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{
+    width:46px;height:46px;border-radius:14px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    display:grid;place-items:center;font-weight:800;font-size:17px;color:#04101f;
+    box-shadow:0 8px 24px rgba(91,140,255,.35);
+  }
+  .brand h1{font-size:19px;margin:0;letter-spacing:.2px}
+  .brand p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+
+  .pill{
+    display:inline-flex;align-items:center;gap:9px;
+    padding:9px 16px;border-radius:999px;
+    background:var(--card);border:1px solid var(--border);
+    font-size:13px;backdrop-filter:blur(10px);
+  }
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--muted);transition:.3s}
+  .dot.online{background:var(--ok);animation:pulse 1.8s infinite}
+  .dot.offline{background:var(--danger)}
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}
+    70%{box-shadow:0 0 0 10px rgba(34,197,94,0)}
+    100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}
+  }
+
+  /* ---------- stats ---------- */
+  .stats{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:14px;margin-bottom:20px;
+  }
+  .stat{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:var(--radius);padding:16px 18px;backdrop-filter:blur(10px);
+  }
+  .stat .label{font-size:12px;color:var(--muted)}
+  .stat .num{font-size:27px;font-weight:700;margin-top:6px;font-variant-numeric:tabular-nums}
+
+  /* ---------- panels ---------- */
+  .panel{
+    background:var(--card);border:1px solid var(--border);
+    border-radius:var(--radius);padding:20px;
+    backdrop-filter:blur(10px);margin-bottom:20px;
+  }
+  .panel h2{
+    font-size:15px;margin:0 0 16px;font-weight:600;
+    display:flex;align-items:center;gap:9px;
+  }
+  .panel h2::before{
+    content:"";width:4px;height:16px;border-radius:4px;
+    background:linear-gradient(var(--accent),var(--accent2));
+  }
+
+  /* ---------- form ---------- */
+  .form-grid{display:grid;grid-template-columns:230px 1fr auto;gap:12px}
+  @media(max-width:760px){.form-grid{grid-template-columns:1fr}}
+
+  select,input[type=text]{
+    width:100%;padding:12px 14px;border-radius:12px;
+    border:1px solid var(--border);background:rgba(255,255,255,.04);
+    color:var(--text);font-family:inherit;font-size:14px;outline:none;
+    transition:border-color .2s, box-shadow .2s, background .2s;
+  }
+  select:focus,input[type=text]:focus{
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(91,140,255,.18);
+    background:rgba(255,255,255,.06);
+  }
+  select option{background:#0f1729;color:var(--text)}
+  input::placeholder{color:#5d6b88}
+
+  button{
+    font-family:inherit;cursor:pointer;border:none;
+    transition:transform .12s, filter .2s, background .2s;
+  }
+  button:active{transform:scale(.97)}
+  button:disabled{opacity:.55;cursor:not-allowed}
+
+  .btn-primary{
+    padding:12px 26px;border-radius:12px;font-size:14px;font-weight:600;color:#fff;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    box-shadow:0 8px 22px rgba(91,140,255,.3);
+  }
+  .btn-primary:hover:not(:disabled){filter:brightness(1.1)}
+
+  .btn-ghost{
+    padding:11px 18px;border-radius:12px;font-size:13.5px;
+    background:rgba(255,255,255,.05);color:var(--text);
+    border:1px solid var(--border);
+  }
+  .btn-ghost:hover{background:rgba(255,255,255,.09)}
+
+  .hint{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.7}
+
+  /* ---------- toolbar ---------- */
+  .toolbar{
+    display:flex;gap:12px;align-items:center;justify-content:space-between;
+    flex-wrap:wrap;margin-bottom:14px;
+  }
+  .search{flex:1;min-width:220px}
+  .toolbar-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+
+  .switch{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
+  .switch input{accent-color:var(--accent);width:16px;height:16px;cursor:pointer}
+
+  /* ---------- table ---------- */
+  .table-wrap{overflow-x:auto;border-radius:14px;border:1px solid var(--border)}
+  table{width:100%;border-collapse:collapse;min-width:560px}
+  thead th{
+    text-align:right;font-size:12px;font-weight:600;color:var(--muted);
+    padding:11px 14px;background:rgba(255,255,255,.03);
+    border-bottom:1px solid var(--border);white-space:nowrap;
+  }
+  tbody td{
+    padding:12px 14px;font-size:14px;
+    border-bottom:1px solid rgba(255,255,255,.05);
+    vertical-align:middle;
+  }
+  tbody tr:last-child td{border-bottom:none}
+  tbody tr{transition:background .15s}
+  tbody tr:hover{background:rgba(255,255,255,.035)}
+
+  td.mono{
+    font-family:Consolas,"Courier New",monospace;
+    direction:ltr;text-align:right;color:#9db8ff;font-weight:600;
+  }
+  td.value{
+    direction:ltr;text-align:right;
+    font-family:Consolas,"Courier New",monospace;
+    font-size:13.5px;color:#cfe0ff;word-break:break-all;max-width:420px;
+  }
+
+  .badge{
+    display:inline-block;padding:4px 11px;border-radius:999px;
+    font-size:11.5px;font-weight:600;white-space:nowrap;
+    border:1px solid transparent;
+  }
+  .badge.integer {background:rgba(91,140,255,.15);color:#9db8ff;border-color:rgba(91,140,255,.3)}
+  .badge.bigint  {background:rgba(168,85,247,.15);color:#c4a2ff;border-color:rgba(168,85,247,.3)}
+  .badge.double  {background:rgba(34,211,238,.15);color:#7ee7f7;border-color:rgba(34,211,238,.3)}
+  .badge.string  {background:rgba(34,197,94,.15);color:#7ee2a2;border-color:rgba(34,197,94,.3)}
+  .badge.unknown {background:rgba(148,163,184,.15);color:#a9b6cc;border-color:rgba(148,163,184,.3)}
+
+  .btn-del{
+    padding:7px 14px;border-radius:10px;font-size:12.5px;font-weight:600;
+    background:rgba(239,68,68,.12);color:#ff9a9a;
+    border:1px solid rgba(239,68,68,.3);
+  }
+  .btn-del:hover{background:rgba(239,68,68,.25);color:#ffbcbc}
+
+  .empty{text-align:center;padding:46px 20px;color:var(--muted);font-size:14px}
+
+  /* ---------- toasts ---------- */
+  .toasts{
+    position:fixed;bottom:20px;left:20px;
+    display:flex;flex-direction:column;gap:10px;z-index:99;
+  }
+  .toast{
+    padding:13px 18px;border-radius:12px;font-size:13.5px;max-width:340px;
+    background:#101a30;border:1px solid var(--border);
+    box-shadow:0 12px 34px rgba(0,0,0,.45);
+    animation:slideIn .25s ease;transition:opacity .25s, transform .25s;
+  }
+  .toast.ok{border-color:rgba(34,197,94,.45);color:#9ff0bb}
+  .toast.error{border-color:rgba(239,68,68,.45);color:#ffb0b0}
+  @keyframes slideIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">YD</div>
+      <div>
+        <h1>پنل مدیریت Yalda DB</h1>
+        <p>http://127.0.0.1:8080</p>
+      </div>
+    </div>
+    <div class="pill">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">در حال بررسی…</span>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="stats">
+    <div class="stat"><div class="label">کل رکوردها</div><div class="num" id="statTotal">0</div></div>
+    <div class="stat"><div class="label">Integer</div><div class="num" id="statInt">0</div></div>
+    <div class="stat"><div class="label">BigInt</div><div class="num" id="statBig">0</div></div>
+    <div class="stat"><div class="label">Double</div><div class="num" id="statDouble">0</div></div>
+    <div class="stat"><div class="label">String</div><div class="num" id="statString">0</div></div>
+  </div>
+
+  <!-- ADD RECORD -->
+  <div class="panel">
+    <h2>افزودن رکورد جدید</h2>
+    <div class="form-grid">
+      <select id="typeSelect">
+        <option value="integer">عدد صحیح (int) — /integer</option>
+        <option value="bigint">عدد بزرگ (long long) — /bigint</option>
+        <option value="double">عدد اعشاری (double) — /double</option>
+        <option value="string">رشته (string) — /string</option>
+      </select>
+      <input type="text" id="valueInput" placeholder="مقدار را وارد کنید…" autocomplete="off">
+      <button class="btn-primary" id="addBtn">افزودن رکورد</button>
+    </div>
+    <div class="hint" id="formHint">مقدار را بدون هیچ علامت اضافه وارد کنید؛ همان چیزی که به سرور ارسال می‌شود.</div>
+  </div>
+
+  <!-- RECORDS -->
+  <div class="panel">
+    <h2>رکوردها</h2>
+
+    <div class="toolbar">
+      <div class="search">
+        <input type="text" id="search" placeholder="جستجو بر اساس شناسه، نوع یا مقدار…">
+      </div>
+      <div class="toolbar-right">
+        <label class="switch">
+          <input type="checkbox" id="autoRefresh">
+          بروزرسانی خودکار (۳ ثانیه)
+        </label>
+        <button class="btn-ghost" id="refreshBtn">بروزرسانی</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:90px">شناسه</th>
+            <th style="width:130px">نوع</th>
+            <th>مقدار</th>
+            <th style="width:100px">عملیات</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <tr><td colspan="4"><div class="empty">در حال بارگذاری…</div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const API = "http://127.0.0.1:8080";
+  const el  = (id) => document.getElementById(id);
+
+  let records   = [];
+  let autoTimer = null;
+
+  /* ================= helpers ================= */
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g,
+    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  function toast(msg, kind) {
+    const box = el("toasts");
+    const t = document.createElement("div");
+    t.className = "toast " + (kind || "");
+    t.textContent = msg;
+    box.appendChild(t);
+    setTimeout(() => {
+      t.style.opacity = "0";
+      t.style.transform = "translateY(8px)";
+      setTimeout(() => t.remove(), 260);
+    }, 3400);
+  }
+
+  function setOnline(ok) {
+    el("statusDot").className = "dot " + (ok ? "online" : "offline");
+    el("statusText").textContent = ok ? "متصل به سرور" : "قطع ارتباط با سرور";
+  }
+
+  const TYPE_LABELS = {
+    integer: "Integer",
+    bigint : "BigInt",
+    double : "Double",
+    string : "String",
+    unknown: "Unknown"
+  };
+
+  /* ================= normalize server response ================= */
+  function normalize(data) {
+    let arr = [];
+
+    if (Array.isArray(data)) {
+      arr = data;
+    } else if (data && typeof data === "object") {
+      if (Array.isArray(data.records))      arr = data.records;
+      else if (Array.isArray(data.data))    arr = data.data;
+      else if (Array.isArray(data.items))   arr = data.items;
+      else {
+        arr = Object.entries(data).map(([k, v]) =>
+          (v && typeof v === "object" && !Array.isArray(v)) ? { id: k, ...v } : { id: k, value: v }
+        );
+      }
+    }
+
+    return arr.map(normalizeRecord);
+  }
+
+  function normalizeRecord(r, i) {
+    if (r === null || typeof r !== "object") {
+      return { id: i + 1, type: "unknown", value: r };
+    }
+
+    const keys = Object.keys(r);
+    const idKey    = keys.find((k) => /^id$/i.test(k));
+    const typeKey  = keys.find((k) => /type/i.test(k));
+    const valueKey = keys.find((k) => /^(value|val|data|content)$/i.test(k))
+                  || keys.find((k) => k !== idKey && k !== typeKey);
+
+    const id    = idKey   ? r[idKey]   : (i + 1);
+    const value = valueKey ? r[valueKey] : "";
+
+    let type = typeKey ? String(r[typeKey]).toLowerCase() : "";
+
+    // اگر سرور نوع را به صورت enum عددی یا نام ناشناخته برگرداند، از خود مقدار حدس بزنیم
+    if (!["integer", "bigint", "double", "string"].includes(type)) {
+      if (typeof value === "number")      type = Number.isInteger(value) ? "integer" : "double";
+      else if (typeof value === "string") type = "string";
+      else                                type = "unknown";
+    }
+
+    return { id, type, value };
+  }
+
+  /* ================= fetching ================= */
+  async function fetchRecords(silent) {
+    try {
+      const res  = await fetch(API + "/records", { cache: "no-store" });
+      const text = await res.text();
+
+      if (!res.ok) throw new Error("HTTP " + res.status);
+
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        throw new Error("پاسخ سرور JSON معتبر نیست");
+      }
+
+      records = normalize(data);
+      setOnline(true);
+      render();
+
+    } catch (err) {
+      setOnline(false);
+      if (!silent) toast("خطا در دریافت رکوردها: " + err.message, "error");
+      el("tbody").innerHTML =
+        '<tr><td colspan="4"><div class="empty">ارتباط با سرور برقرار نشد. مطمئن شوید سرور در حال اجرا است.</div></td></tr>';
+      el("statTotal").textContent = "0";
+    }
+  }
+
+  /* ================= rendering ================= */
+  function render() {
+    renderStats();
+    renderTable();
+  }
+
+  function renderStats() {
+    const counts = { integer: 0, bigint: 0, double: 0, string: 0, unknown: 0 };
+    records.forEach((r) => { counts[r.type] = (counts[r.type] || 0) + 1; });
+
+    el("statTotal").textContent  = records.length;
+    el("statInt").textContent    = counts.integer;
+    el("statBig").textContent    = counts.bigint;
+    el("statDouble").textContent = counts.double;
+    el("statString").textContent = counts.string;
+  }
+
+  function renderTable() {
+    const q = el("search").value.trim().toLowerCase();
+
+    const rows = records.filter((r) => {
+      if (!q) return true;
+      return String(r.id).toLowerCase().includes(q)
+          || String(r.value).toLowerCase().includes(q)
+          || r.type.includes(q);
+    });
+
+    const tbody = el("tbody");
+
+    if (!rows.length) {
+      tbody.innerHTML =
+        '<tr><td colspan="4"><div class="empty">' +
+        (records.length ? "موردی با این جستجو پیدا نشد" : "هیچ رکوردی وجود ندارد") +
+        "</div></td></tr>";
+      return;
+    }
+
+    tbody.innerHTML = rows.map((r) => `
+      <tr>
+        <td class="mono">${esc(r.id)}</td>
+        <td><span class="badge ${esc(r.type)}">${esc(TYPE_LABELS[r.type] || r.type)}</span></td>
+        <td class="value">${esc(r.value)}</td>
+        <td><button class="btn-del" data-del="${esc(r.id)}">حذف</button></td>
+      </tr>
+    `).join("");
+  }
+
+  /* ================= validation ================= */
+  const RULES = {
+    integer: { re: /^-?\d+$/, msg: "یک عدد صحیح وارد کنید (مثل 42 یا -7)" },
+    bigint : { re: /^-?\d+$/, msg: "یک عدد صحیح بزرگ وارد کنید (مثل 9007199254740993)" },
+    double : { re: /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/, msg: "یک عدد اعشاری وارد کنید (مثل 3.14)" },
+    string : { re: /[\s\S]*/, msg: "" }
+  };
+
+  function validate(type, value) {
+    if (type === "string") return null;
+
+    const v = value.trim();
+    if (v === "") return "مقدار را وارد کنید";
+
+    const rule = RULES[type];
+    if (!rule.re.test(v)) return rule.msg;
+
+    if (type === "integer") {
+      const n = Number(v);
+      if (n < -2147483648 || n > 2147483647) return "مقدار خارج از محدوده int (۳۲ بیتی) است";
+    }
+
+    if (type === "bigint") {
+      try {
+        const n = BigInt(v);
+        if (n < -(2n ** 63n) || n > (2n ** 63n) - 1n)
+          return "مقدار خارج از محدوده long long (۶۴ بیتی) است";
+      } catch (e) {
+        return "عدد وارد شده معتبر نیست";
+      }
+    }
+
+    return null;
+  }
+
+  /* ================= actions ================= */
+  async function addRecord() {
+    const type  = el("typeSelect").value;
+    const value = el("valueInput").value;
+
+    const err = validate(type, value);
+    if (err) {
+      toast(err, "error");
+      el("valueInput").focus();
+      return;
+    }
+
+    const btn = el("addBtn");
+    btn.disabled = true;
+    btn.textContent = "در حال ارسال…";
+
+    try {
+      // body به صورت رشته ارسال می‌شود → Content-Type: text/plain → بدون preflight
+      const res  = await fetch(API + "/" + type, { method: "POST", body: value });
+      const text = await res.text();
+
+      if (!res.ok) throw new Error(text || ("HTTP " + res.status));
+
+      let id = null;
+      try { id = JSON.parse(text).id; } catch (e) { /* ignore */ }
+
+      toast(id != null ? "رکورد با شناسه " + id + " اضافه شد" : "رکورد اضافه شد", "ok");
+      el("valueInput").value = "";
+      setOnline(true);
+      await fetchRecords(true);
+
+    } catch (e) {
+      setOnline(false);
+      toast("خطا در افزودن رکورد: " + e.message, "error");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "افزودن رکورد";
+    }
+  }
+
+  async function deleteRecord(id) {
+    if (!confirm("رکورد با شناسه " + id + " حذف شود؟")) return;
+
+    try {
+      const res = await fetch(API + "/records/" + encodeURIComponent(id), { method: "DELETE" });
+
+      if (res.ok) {
+        toast("رکورد حذف شد", "ok");
+        await fetchRecords(true);
+      } else if (res.status === 404) {
+        toast("رکورد پیدا نشد", "error");
+        await fetchRecords(true);
+      } else {
+        toast("خطای سرور: " + res.status, "error");
+      }
+    } catch (e) {
+      toast("حذف ناموفق بود — سرور احتمالاً درخواست OPTIONS را پاسخ نمی‌دهد (بخش «رفع مشکل CORS» را ببینید).", "error");
+    }
+  }
+
+  /* ================= events ================= */
+  el("addBtn").addEventListener("click", addRecord);
+
+  el("valueInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); addRecord(); }
+  });
+
+  el("typeSelect").addEventListener("change", () => {
+    const t = el("typeSelect").value;
+    const ph = {
+      integer: "مثلاً 42",
+      bigint : "مثلاً 9223372036854775807",
+      double : "مثلاً 3.1415",
+      string : "مثلاً سلام دنیا"
+    };
+    el("valueInput").placeholder = ph[t] || "مقدار را وارد کنید…";
+    el("valueInput").value = "";
+    el("valueInput").focus();
+  });
+
+  el("search").addEventListener("input", renderTable);
+
+  el("refreshBtn").addEventListener("click", () => {
+    fetchRecords(false);
+    toast("بروزرسانی شد", "ok");
+  });
+
+  el("autoRefresh").addEventListener("change", (e) => {
+    if (e.target.checked) {
+      autoTimer = setInterval(() => fetchRecords(true), 3000);
+    } else {
+      clearInterval(autoTimer);
+      autoTimer = null;
+    }
+  });
+
+  // event delegation برای دکمه‌های حذف
+  el("tbody").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-del]");
+    if (btn) deleteRecord(btn.getAttribute("data-del"));
+  });
+
+  /* ================= init ================= */
+  el("valueInput").placeholder = "مثلاً 42";
+  fetchRecords(false);
+})();
+</script>
+</body>
+</html>
